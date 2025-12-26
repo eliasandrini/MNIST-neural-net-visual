@@ -3,7 +3,8 @@ from numba import njit
 import numpy as np
 
 
-EFFECT_RADIUS = 2
+EFFECT_RADIUS = 1.8
+BLACK = 0
 WHITE = 255
 
 @njit
@@ -45,10 +46,10 @@ class ImageGrid:
                     y + i * pixel_size,
                     x + (j + 1) * pixel_size,
                     y + (i + 1) * pixel_size,
-                    outline="black",
-                    fill=color_from_val(WHITE)
+                    outline="gray",
+                    fill=color_from_val(BLACK)
                 )
-                row.append((rect, WHITE)) # store rectangle and current value
+                row.append((rect, BLACK)) # store rectangle and current value
             self.rectangles.append(row)
         
 
@@ -68,7 +69,7 @@ class ImageGrid:
                 
                 if dist_sq < self.effect_radius_sqrd:
                     # Calculate new intensity based on distance
-                    intensity = min(current_value, int((dist_sq * WHITE / self.effect_radius_sqrd)))
+                    intensity = max(current_value, WHITE - int((dist_sq * WHITE / self.effect_radius_sqrd)))
                     if intensity != current_value:
                         self.canvas.itemconfig(rect, fill=color_from_val(intensity))
                         self.rectangles[i][j] = (rect, intensity)
@@ -103,8 +104,8 @@ class ImageGrid:
         for i in range(IMAGEWIDTH):
             for j in range(IMAGEWIDTH):
                 rect, _ = self.rectangles[i][j]
-                self.canvas.itemconfig(rect, fill=f"#{WHITE:02x}{WHITE:02x}{WHITE:02x}")
-                self.rectangles[i][j] = (rect, WHITE)
+                self.canvas.itemconfig(rect, fill=f"#{BLACK:02x}{BLACK:02x}{BLACK:02x}")
+                self.rectangles[i][j] = (rect, BLACK)
 
     def model_input(self):
         """
@@ -116,8 +117,6 @@ class ImageGrid:
                 _, value = self.rectangles[i][j]
                 input_data[i, j] = value / 255.0  # normalize to [0, 1]
         
-        # flip color
-        input_data = 1 - input_data
         return input_data.flatten().reshape(1, -1)
 
 

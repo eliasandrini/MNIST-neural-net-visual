@@ -2,7 +2,7 @@ import tkinter as tk
 import pickle
 
 from model import NumpyModel
-from image_utilities import round_rectangle, ImageGrid, color_from_val, WHITE
+from image_utilities import round_rectangle, ImageGrid, color_from_val, BLACK
 from functions import normalize
 
 
@@ -51,7 +51,7 @@ def create_nodes(layer_sizes):
                 "position": (x, y),
                 "image": round_rectangle(canvas, x, y, x + NODE_SIZE, y + NODE_SIZE,
                                          radius=10, outline="black", fill="white", width=3),
-                "fill": color_from_val(WHITE)
+                "fill": color_from_val(BLACK)
             })
     
     return network
@@ -142,7 +142,7 @@ def draw_connections(nodes_dict: dict):
 # Create network nodes and connections
 network_dict = create_nodes(model.layers_sizes())
 draw_connections(network_dict)
-image_grid = ImageGrid(canvas, WIDTH // 4 - 140, HEIGHT // 2 - 140, pixel_size=10)
+image_grid = ImageGrid(canvas, WIDTH // 4 - 300, HEIGHT // 2 - 280, pixel_size=20)
 
 canvas.bind('<Button-1>', on_mouse_click)
 canvas.bind('<B1-Motion>', on_mouse_click)

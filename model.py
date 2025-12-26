@@ -24,17 +24,23 @@ class TorchModel(nn.Module):
     def __init__(self, device='cpu'):
         super(TorchModel, self).__init__()
         self.fc1 = nn.Linear(IMAGESIZE, HIDDEN_LAYER)
-        self.fc2 = nn.Linear(HIDDEN_LAYER, CATEGORIES)
+        self.fc2 = nn.Linear(HIDDEN_LAYER, HIDDEN_LAYER)
+        self.fc3 = nn.Linear(HIDDEN_LAYER, CATEGORIES)
         self.activation = F.relu
 
         self.device = device
         self.to(self.device)
+
+        self.partial_values = {}  # to store intermediate values for visualization
     
     def forward(self, x):
         x = x.to(self.device)
         x = self.activation(self.fc1(x))
-        x = self.fc2(x)
-        x = torch.softmax(x, dim=1)
+        self.partial_values['fc_1'] = x.detach().cpu().numpy().copy()
+        x = self.activation(self.fc2(x))
+        self.partial_values['fc_2'] = x.detach().cpu().numpy().copy()
+        x = torch.softmax(self.fc3(x), dim=1)
+        self.partial_values['fc_3'] = x.detach().cpu().numpy().copy()
         return x
     
     def parameter_count(self):
@@ -42,6 +48,12 @@ class TorchModel(nn.Module):
         Compute the total number of parameters in the model
         """
         return sum(p.numel() for p in self.parameters())
+
+    def get_layer_activations(self):
+        """
+        Get the activations of all layers (remember only last layer has softmax applied)
+        """
+        return self.partial_values
 
 
 class NumpyModel:
@@ -121,6 +133,6 @@ class NumpyModel:
 
     def get_layer_activations(self):
         """
-        Get the activations of a layer (remember only last layer has softmax applied)
+        Get the activations of all layers (remember only last layer has softmax applied)
         """
         return self.partial_values

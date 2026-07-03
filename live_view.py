@@ -39,15 +39,15 @@ def create_nodes(layer_sizes):
 
     x_spacing = (HALF - LEFT_PADDING - RIGHT_PADDING) // (len(layer_sizes) - 1)
 
-    for layer_index, layer_size in enumerate(layer_sizes):
-        network[f"fc_{layer_index+1}"] = []
+    for layer_index, layer_size in enumerate(layer_sizes, 1):
+        network[f"fc{layer_index}"] = []
 
-        x = HALF + LEFT_PADDING + layer_index * x_spacing
+        x = HALF + LEFT_PADDING + (layer_index - 1) * x_spacing
 
         for neuron_index in range(layer_size):
             y = (neuron_index + 1) * (HEIGHT // (layer_size + 1))
 
-            network[f"fc_{layer_index+1}"].append({
+            network[f"fc{layer_index}"].append({
                 "position": (x, y),
                 "image": round_rectangle(canvas, x, y, x + NODE_SIZE, y + NODE_SIZE,
                                          radius=10, outline="black", fill="white", width=3),

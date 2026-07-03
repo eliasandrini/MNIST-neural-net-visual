@@ -16,10 +16,10 @@ def torch_data_loaders(dataset=torchvision.datasets.MNIST, batch_size: int = 200
     """
 
     # transformation from PIL image to tensor, normalization, and flattening
-    transform = transforms.Compose(
-        [transforms.ToTensor(),
-        transforms.Normalize((0.5,), (0.5,)),
-        torch.flatten])
+    transform = transforms.Compose([
+        transforms.ToTensor(),  # Automatically loads images as [1, 28, 28] and scales pixels to [0, 1]
+        transforms.Normalize((0.1307,), (0.3081,))  # Standard MNIST mean and std
+    ])
 
     train_set = dataset('./data', train=True, transform=transform, download=True)
     validation_set = dataset('./data', train=False, transform=transform, download=True)

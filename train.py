@@ -1,4 +1,4 @@
-from model import TorchModel, NumpyModel, CATEGORIES
+from model import MNIST8Net, NumpyModel
 from mnist_load import torch_data_loaders, numpy_data_loaders
 from functions import mean_cross_entropy, compute_accuracy
 
@@ -26,8 +26,7 @@ def torch_train(resume_training: bool = False):
     # Initialize model, loss function, optimizer, and data loaders
     DEVICE = 'cuda' if torch.cuda.is_available() else 'cpu'
 
-    model = TorchModel(device=DEVICE)
-    if os.path.exists('weights.pth'):
+    model = MNIST8Net().to(DEVICE)
     if resume_training and os.path.exists('weights.pth'):
         weights = torch.load('weights.pth', weights_only=True)
         model.load_state_dict(weights)
@@ -127,7 +126,7 @@ def numpy_train(resume_training: bool = False):
             batch_X = X_train[start_sample:next_start_sample]
 
             # Labels as one-hot-per-row
-            batch_y = np.eye(CATEGORIES)[y_train[start_sample:next_start_sample]]
+            batch_y = np.eye(10)[y_train[start_sample:next_start_sample]]
 
             # Forward pass
             y_hat = model.forward(batch_X)
@@ -179,13 +178,13 @@ def numpy_train(resume_training: bool = False):
 
             # Check the accuracy on training data
             proba = model.forward(X_train)
-            assert proba.shape == (X_train.shape[0], CATEGORIES)
+            assert proba.shape == (X_train.shape[0], 10)
             accuracy = compute_accuracy(proba, y_train)
             print(f"*** Epoch {epoch + 1}: \n\tTrain Accuracy {100.0 * accuracy:.1f}%")
 
             # Check the accuracy on testin data
             proba = model.forward(X_test)
-            assert proba.shape == (X_test.shape[0], CATEGORIES)
+            assert proba.shape == (X_test.shape[0], 10)
             accuracy = compute_accuracy(proba, y_test)
             print(f"\t Test Accuracy {100.0 * accuracy:.1f}%")
 

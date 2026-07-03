@@ -1,46 +1,63 @@
 import torch
 import torch.nn as nn
 import torch.nn.functional as F
-import numpy as np
 
 import functions
 import Relu
-import Sigmoid
 import FullyConnected
 
 
 IMAGEWIDTH = 28 # MNIST images are 28x28 pixels
 IMAGESIZE = IMAGEWIDTH * IMAGEWIDTH
-HIDDEN_LAYER = 16
-CATEGORIES = 10  # Digits 0-9
+HIDDEN_LAYER = 24
 
 
-class TorchModel(nn.Module):
+class MNIST8Net(nn.Module):
     """
-    PyTorch feedforward neural network for MNIST classification with two hidden layers
+    PyTorch MNIST-8 model scaled down for laptop usage.
 
-    Includes final softmax layer and model moving to specified device
+    Includes final softmax layer and model moving to specified device.
     """
-    def __init__(self, device='cpu'):
-        super(TorchModel, self).__init__()
-        self.fc1 = nn.Linear(IMAGESIZE, HIDDEN_LAYER)
-        self.fc2 = nn.Linear(HIDDEN_LAYER, HIDDEN_LAYER)
-        self.fc3 = nn.Linear(HIDDEN_LAYER, CATEGORIES)
-        self.activation = F.relu
 
-        self.device = device
-        self.to(self.device)
+    def __init__(self, conv1_out=8, conv2_out=16, fc1_out=128):
+        super(MNIST8Net, self).__init__()
 
-        self.partial_values = {}  # to store intermediate values for visualization
-    
+        # --- Feature Extraction Layers ---
+        # Conv 1: Input is 1 channel (grayscale), output is 'conv1_out' channels
+        # Kernel 5x5 with padding=2 keeps spatial dimensions at 28x28
+        self.conv1 = nn.Conv2d(in_channels=1, out_channels=conv1_out, kernel_size=5, padding=2)
+        self.pool1 = nn.MaxPool2d(kernel_size=2, stride=2)  # Downsamples 28x28 -> 14x14
+
+        # Conv 2: Input matches conv1 output, output is 'conv2_out' channels
+        # Padding=2 keeps spatial dimensions at 14x14 before pooling
+        self.conv2 = nn.Conv2d(in_channels=conv1_out, out_channels=conv2_out, kernel_size=5, padding=2)
+        self.pool2 = nn.MaxPool2d(kernel_size=2, stride=2)  # Downsamples 14x14 -> 7x7
+
+        # --- Linear / Classification Layers ---
+        # After two rounds of max pooling, an MNIST image (28x28) is reduced to 7x7.
+        # The flattened size is: output_channels * 7 * 7
+        self.flatten_dim = conv2_out * 7 * 7
+
+        self.fc1 = nn.Linear(self.flatten_dim, fc1_out)
+        self.fc2 = nn.Linear(fc1_out, 10)  # 10 output classes for digits 0-9
+
     def forward(self, x):
-        x = x.to(self.device)
-        x = self.activation(self.fc1(x))
-        self.partial_values['fc_1'] = x.detach().cpu().numpy().copy()
-        x = self.activation(self.fc2(x))
-        self.partial_values['fc_2'] = x.detach().cpu().numpy().copy()
-        x = torch.softmax(self.fc3(x), dim=1)
-        self.partial_values['fc_3'] = x.detach().cpu().numpy().copy()
+        # Block 1
+        x = F.relu(self.conv1(x))
+        x = self.pool1(x)
+
+        # Block 2
+        x = F.relu(self.conv2(x))
+        x = self.pool2(x)
+
+        # Flatten the feature maps into a 1D vector for the fully connected layers
+        # x.size(0) extracts the current batch size dynamically
+        x = x.view(x.size(0), -1)
+
+        # Fully Connected Block
+        x = F.relu(self.fc1(x))
+        x = self.fc2(x)  # Output logits (Raw scores before Softmax)
+
         return x
     
     def parameter_count(self):
@@ -48,12 +65,6 @@ class TorchModel(nn.Module):
         Compute the total number of parameters in the model
         """
         return sum(p.numel() for p in self.parameters())
-
-    def get_layer_activations(self):
-        """
-        Get the activations of all layers (remember only last layer has softmax applied)
-        """
-        return self.partial_values
 
 
 class NumpyModel:
@@ -106,7 +117,7 @@ class NumpyModel:
             "fc3_b": self.layers["fc3"].biases,
             "input_count": IMAGESIZE,
             "hidden_size": HIDDEN_LAYER,
-            "output_size": CATEGORIES
+            "output_size": 10
         }
 
     def load_parameters(self, param_dict):
@@ -135,7 +146,7 @@ class NumpyModel:
         """
         Return a list of the sizes of each layer in the model
         """
-        return [IMAGESIZE, HIDDEN_LAYER, HIDDEN_LAYER, CATEGORIES]
+        return [IMAGESIZE, HIDDEN_LAYER, HIDDEN_LAYER, 10]
 
     def get_layer_activations(self):
         """

@@ -16,7 +16,6 @@ Currently the visualization only supports the Numpy version of the neural net, s
 - pytorch
 - pickle
 - tkinter
-- numba
 
 ### Usage
 I use the command `python3` but also `python` works.

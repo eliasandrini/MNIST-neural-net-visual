@@ -1,5 +1,4 @@
 from model import IMAGEWIDTH
-from numba import njit
 import numpy as np
 
 
@@ -7,7 +6,6 @@ EFFECT_RADIUS = 1.8
 BLACK = 0
 WHITE = 255
 
-@njit
 def distance_squared(x1, y1, x2, y2):
     """
     Calculate squared distance between two points (x1, y1) and (x2, y2)
@@ -51,7 +49,7 @@ class ImageGrid:
                 )
                 row.append((rect, BLACK)) # store rectangle and current value
             self.rectangles.append(row)
-        
+
 
 
     def update_image(self, mouse_x, mouse_y):
@@ -73,7 +71,7 @@ class ImageGrid:
                     if intensity != current_value:
                         self.canvas.itemconfig(rect, fill=color_from_val(intensity))
                         self.rectangles[i][j] = (rect, intensity)
-    
+
     def rectangle_center(self, i, j):
         """
         Get the center coordinates of the rectangle at grid position (i, j)

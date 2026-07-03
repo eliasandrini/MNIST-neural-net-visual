@@ -23,7 +23,7 @@ class FullyConnected:
         self.input = np.copy(input)
         return input @ self.weights + self.biases
 
-    def input_gradients(self, dL):
+    def backward(self, dL):
         """
         Compute gradients of the loss with respect to the input.
         """

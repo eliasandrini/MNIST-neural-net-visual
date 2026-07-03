@@ -122,15 +122,16 @@ def numpy_train():
 
             # Do backpropogation to compute gradients
             dL_dd = (y_hat - batch_y) / BATCH_SIZE
-            grad_fc3_w = model.fc3.weights_gradient(dL_dd)
-            grad_fc3_b = model.fc3.biases_gradient(dL_dd)
-            dL_dc = model.fc3.input_gradients(dL_dd)
-            grad_fc2_w = model.fc2.weights_gradient(dL_dc)
-            grad_fc2_b = model.fc2.biases_gradient(dL_dc)
-            dL_db = model.fc2.input_gradients(dL_dc)
-            dL_da = model.activation.backward(dL_db)
-            grad_fc1_w = model.fc1.weights_gradient(dL_da)
-            grad_fc1_b = model.fc1.biases_gradient(dL_da)
+            grad_fc3_w = model.layers["fc3"].weights_gradient(dL_dd)
+            grad_fc3_b = model.layers["fc3"].biases_gradient(dL_dd)
+            dL_dc = model.layers["fc3"].backward(dL_dd)
+            dL_dc = model.layers["act2"].backward(dL_dc)
+            grad_fc2_w = model.layers["fc2"].weights_gradient(dL_dc)
+            grad_fc2_b = model.layers["fc2"].biases_gradient(dL_dc)
+            dL_db = model.layers["fc2"].backward(dL_dc)
+            dL_da = model.layers["act1"].backward(dL_db)
+            grad_fc1_w = model.layers["fc1"].weights_gradient(dL_da)
+            grad_fc1_b = model.layers["fc1"].biases_gradient(dL_da)
 
             # Update the weights
             fc1_w = model.fc1.weights

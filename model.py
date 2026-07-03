@@ -63,43 +63,47 @@ class NumpyModel:
     """
     def __init__(self, param_dict=None):
         if param_dict:
+            self.layers = {}
             self.load_parameters(param_dict)
         else:
-            self.fc1 = FullyConnected.FullyConnected(IMAGESIZE, HIDDEN_LAYER)
-            self.fc2 = FullyConnected.FullyConnected(HIDDEN_LAYER, HIDDEN_LAYER)
-            self.fc3 = FullyConnected.FullyConnected(HIDDEN_LAYER, CATEGORIES)
-        self.activation = Relu.Relu()
+            self.layers = {
+                "fc1": FullyConnected.FullyConnected(IMAGESIZE, HIDDEN_LAYER),
+                "act1": Relu.Relu(),
+                "fc2": FullyConnected.FullyConnected(HIDDEN_LAYER, HIDDEN_LAYER),
+                "act2": Relu.Relu(),
+                "fc3": FullyConnected.FullyConnected(HIDDEN_LAYER, 10),
+            }
 
         self.partial_values = {}  # to store intermediate values for visualization
     
     def forward(self, x):
-        x = self.activation.forward(self.fc1.forward(x))
-        self.partial_values['fc_1'] = x.copy()
-        x = self.activation.forward(self.fc2.forward(x))
-        self.partial_values['fc_2'] = x.copy()
-        x = functions.softmax(self.fc3.forward(x))
-        self.partial_values['fc_3'] = x.copy()
+        x = self.layers["act1"].forward(self.layers["fc1"].forward(x))
+        self.partial_values['fc1'] = x.copy()
+        x = self.layers["act2"].forward(self.layers["fc2"].forward(x))
+        self.partial_values['fc2'] = x.copy()
+        x = functions.softmax(self.layers["fc3"].forward(x))
+        self.partial_values['fc3'] = x.copy()
         return x
     
     def parameter_count(self):
         """
         Compute the total number of parameters in the model
         """
-        return (self.fc1.parameter_count() +
-                self.fc2.parameter_count() +
-                self.fc3.parameter_count())
+        return (self.layers["fc1"].parameter_count() +
+                self.layers["fc2"].parameter_count() +
+                self.layers["fc3"].parameter_count())
     
     def parameters_dict(self):
         """
         Return a dictionary of all model parameters
         """
         return {
-            "fc1_w": self.fc1.weights,
-            "fc1_b": self.fc1.biases,
-            "fc2_w": self.fc2.weights,
-            "fc2_b": self.fc2.biases,
-            "fc3_w": self.fc3.weights,
-            "fc3_b": self.fc3.biases,
+            "fc1_w": self.layers["fc1"].weights,
+            "fc1_b": self.layers["fc1"].biases,
+            "fc2_w": self.layers["fc2"].weights,
+            "fc2_b": self.layers["fc2"].biases,
+            "fc3_w": self.layers["fc3"].weights,
+            "fc3_b": self.layers["fc3"].biases,
             "input_count": IMAGESIZE,
             "hidden_size": HIDDEN_LAYER,
             "output_size": CATEGORIES
@@ -109,27 +113,29 @@ class NumpyModel:
         """
         Load model parameters from a dictionary
         """
-        self.fc1 = FullyConnected.FullyConnected(
+        self.layers["fc1"] = FullyConnected.FullyConnected(
             param_dict["input_count"],
             param_dict["hidden_size"],
             param_dict={"weights": param_dict["fc1_w"], "biases": param_dict["fc1_b"]}
         )
-        self.fc2 = FullyConnected.FullyConnected(
+        self.layers["fc2"] = FullyConnected.FullyConnected(
             param_dict["hidden_size"],
             param_dict["hidden_size"],
             param_dict={"weights": param_dict["fc2_w"], "biases": param_dict["fc2_b"]}
         )
-        self.fc3 = FullyConnected.FullyConnected(
+        self.layers["fc3"] = FullyConnected.FullyConnected(
             param_dict["hidden_size"],
             param_dict["output_size"],
             param_dict={"weights": param_dict["fc3_w"], "biases": param_dict["fc3_b"]}
         )
+        self.layers["act1"] = Relu.Relu()
+        self.layers["act2"] = Relu.Relu()
 
     def layers_sizes(self):
         """
         Return a list of the sizes of each layer in the model
         """
-        return [self.fc1.weights.shape[0], self.fc1.weights.shape[1], self.fc2.weights.shape[1], self.fc3.weights.shape[1]]
+        return [IMAGESIZE, HIDDEN_LAYER, HIDDEN_LAYER, CATEGORIES]
 
     def get_layer_activations(self):
         """

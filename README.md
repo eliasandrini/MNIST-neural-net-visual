@@ -21,10 +21,10 @@ Currently the visualization only supports the Numpy version of the neural net, s
 I use the command `python3` but also `python` works.
 
 Start by training the model you want:
-```python3 train.py < |t|torch|b|both>```
+```python3 train.py -m< |numpy|n|torch|t|all|a>```
 - no argument trains the numpy model
-- `t` or `torch` trains the pytorch model
-- `b` or `both` trains both models
+- `torch` trains the pytorch model
+- `all` trains both models
 
 Then to visualize the network values changing use
 ```python3 live_view.py```

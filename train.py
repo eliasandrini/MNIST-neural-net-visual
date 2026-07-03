@@ -3,21 +3,22 @@ from mnist_load import torch_data_loaders, numpy_data_loaders
 from functions import mean_cross_entropy, compute_accuracy
 
 import os
-import sys
 import numpy as np
 import pickle
+import argparse
 
 import torch
 
-# TODO: implement learning rate decay
 
-EPOCHS = 200
+EPOCHS = 60
 BATCH_SIZE = 400
-LEARNING_RATE = 0.005
+LEARNING_RATE = 0.02
+DECAY = 0.1
+PHASES = 3
 MOMENTUM = 0.8
 
 
-def torch_train():
+def torch_train(resume_training: bool = False):
     """
     Train the PyTorch model on the MNIST dataset
     """
@@ -27,11 +28,13 @@ def torch_train():
 
     model = TorchModel(device=DEVICE)
     if os.path.exists('weights.pth'):
+    if resume_training and os.path.exists('weights.pth'):
         weights = torch.load('weights.pth', weights_only=True)
         model.load_state_dict(weights)
 
     loss_fn = torch.nn.CrossEntropyLoss()
     optimizer = torch.optim.SGD(model.parameters(), lr=LEARNING_RATE, momentum=MOMENTUM)
+    scheduler = torch.optim.lr_scheduler.StepLR(optimizer, step_size=(EPOCHS // PHASES), gamma=DECAY)
 
     train_loader, validation_loader = torch_data_loaders(batch_size=BATCH_SIZE)
 
@@ -50,21 +53,29 @@ def torch_train():
         
         avg_loss /= len(train_loader)
         print(f"Epoch {epoch+1} completed. Average Loss: {avg_loss}")
-        
+
+        scheduler.step()  # lr decay
+
         # Validation step
         if (epoch + 1) % 20 == 0:
             model.eval()
             validation_loss = 0
             correct = 0
+            total_samples = 0
+
             with torch.no_grad():
                 for data, labels in validation_loader:
+                    data.to(DEVICE)
+                    labels.to(DEVICE)
+
                     output = model(data)
                     validation_loss += loss_fn(output, labels).item()
                     pred = output.argmax(dim=1, keepdim=True)
                     correct += pred.eq(labels.view_as(pred)).sum().item()
-                
+                    total_samples += labels.size(0)
+
             validation_loss /= len(validation_loader)
-            accuracy = 100. * correct / (len(validation_loader))
+            accuracy = 100. * correct / total_samples
             print(f"Validation Loss: {validation_loss}, Accuracy: {accuracy}%")
 
 
@@ -72,7 +83,7 @@ def torch_train():
     torch.save(model.state_dict(), 'weights.pth')
 
 
-def numpy_train():
+def numpy_train(resume_training: bool = False):
     """
     Train the handwritten NumPy model on the MNIST dataset
     """
@@ -87,9 +98,14 @@ def numpy_train():
 
     # Batch
     batch_count = n // BATCH_SIZE
+    lr_decay_rate = EPOCHS // PHASES
 
-    # Create the layers and put them in a dictionary
-    model = NumpyModel()
+    # Initialize model
+    if resume_training and os.path.exists('weights.pkl'):
+        weights = pickle.load(open('weights.pkl', 'rb'))
+        model = NumpyModel(param_dict=weights)
+    else:
+        model = NumpyModel()
 
     # Figure out how many parameters we are tuning
     parameter_count = model.parameter_count()
@@ -100,6 +116,7 @@ def numpy_train():
 
     # Training loop
     for epoch in range(EPOCHS):
+        lr = LEARNING_RATE * (DECAY ** ((epoch + 1) // lr_decay_rate))
         
         batch_loss_log = np.zeros(batch_count)
         start_sample = 0
@@ -134,18 +151,18 @@ def numpy_train():
             grad_fc1_b = model.layers["fc1"].biases_gradient(dL_da)
 
             # Update the weights
-            fc1_w = model.fc1.weights
-            model.fc1.weights = fc1_w - LEARNING_RATE * grad_fc1_w
-            fc1_b = model.fc1.biases
-            model.fc1.biases = fc1_b - LEARNING_RATE * grad_fc1_b
-            fc2_w = model.fc2.weights
-            model.fc2.weights = fc2_w - LEARNING_RATE * grad_fc2_w
-            fc2_b = model.fc2.biases
-            model.fc2.biases = fc2_b - LEARNING_RATE * grad_fc2_b
-            fc3_w = model.fc3.weights
-            model.fc3.weights = fc3_w - LEARNING_RATE * grad_fc3_w
-            fc3_b = model.fc3.biases
-            model.fc3.biases = fc3_b - LEARNING_RATE * grad_fc3_b
+            fc1_w = model.layers["fc1"].weights
+            model.layers["fc1"].weights = fc1_w - lr * grad_fc1_w
+            fc1_b = model.layers["fc1"].biases
+            model.layers["fc1"].biases = fc1_b - lr * grad_fc1_b
+            fc2_w = model.layers["fc2"].weights
+            model.layers["fc2"].weights = fc2_w - lr * grad_fc2_w
+            fc2_b = model.layers["fc2"].biases
+            model.layers["fc2"].biases = fc2_b - lr * grad_fc2_b
+            fc3_w = model.layers["fc3"].weights
+            model.layers["fc3"].weights = fc3_w - lr * grad_fc3_w
+            fc3_b = model.layers["fc3"].biases
+            model.layers["fc3"].biases = fc3_b - lr * grad_fc3_b
 
             # Next batch
             start_sample = next_start_sample
@@ -182,26 +199,40 @@ def numpy_train():
         pickle.dump(mean_loss_log, f)
 
 
-def main():
-    """
-    Handle training of the specified model:
-    - 'torch' or 't' for PyTorch model
-    - 'both' or 'b' for both models
-    - If no argument is given, defaults to NumPy model
-    """
-    # TODO: allow for retraining from saved weights
-    if len(sys.argv) < 2 or sys.argv[1] not in ['torch', 't']:
-        print("Training NumPy model...")
-        numpy_train()
-        print("NumPy model training completed.\n")
-    elif sys.argv[1] in ['torch', 't', 'both', 'b']:
-        print("Training PyTorch model...")
-        torch_train()
-        print("PyTorch model training completed.\n")
-    else:
-        print("Unknown model type specified.")
-        print("Usage: train.py <torch|t> (for PyTorch model) <both|b> (for both models) no argument (for NumPy model)")
+def parse_args():
+    parser = argparse.ArgumentParser(
+        description="Train MNIST models using NumPy, PyTorch, or all available models."
+    )
+
+    # Choose which framework to run
+    parser.add_argument(
+        '--model', '-m',
+        type=str,
+        default='numpy',
+        choices=['numpy', 'n', 'torch', 't', 'all', 'a'],
+        help="Specify which model framework to train (default: numpy)"
+    )
+
+    # Quality-of-Life flag to resume training from saved weights
+    parser.add_argument(
+        '--resume', '-r',
+        action='store_true',  # boolean, default = true
+        help="Load existing weights from 'weights.pth' (for PyTorch model) or 'weights.pkl' (for Numpy model) "
+             "instead of initializing a new model"
+    )
+
+    return parser.parse_args()
 
 
 if __name__ == "__main__":
-    main()
+    args = parse_args()
+
+    if args.model in ['numpy', 'n', 'all', 'a']:
+        print("Training NumPy model...")
+        numpy_train(resume_training=args.resume)
+        print("NumPy model training completed.\n")
+
+    if args.model in ['torch', 't', 'all', 'a']:
+        print("Training PyTorch model...")
+        torch_train(resume_training=args.resume)
+        print("PyTorch model training completed.\n")

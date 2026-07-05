@@ -3,4 +3,6 @@ __pycache__/
 
 *.pkl
 *.pth
+*.png
+
 .idea

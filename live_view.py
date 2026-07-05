@@ -3,7 +3,7 @@ import pickle
 
 from model import NumpyModel
 from image_utilities import round_rectangle, ImageGrid, color_from_val, BLACK
-from functions import normalize
+from NumpyNet.functions import normalize
 
 
 # CONSTANTS

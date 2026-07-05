@@ -1,6 +1,6 @@
 from model import MNIST8Net, NumpyModel
 from mnist_load import torch_data_loaders, numpy_data_loaders
-from functions import mean_cross_entropy, compute_accuracy
+from NumpyNet.functions import mean_cross_entropy, compute_accuracy
 
 import os
 import numpy as np

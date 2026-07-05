@@ -1,11 +1,7 @@
-import torch
 import torch.nn as nn
 import torch.nn.functional as F
 
-import functions
-import Relu
-import FullyConnected
-
+from NumpyNet import FullyConnected, Relu, functions
 
 IMAGEWIDTH = 28 # MNIST images are 28x28 pixels
 IMAGESIZE = IMAGEWIDTH * IMAGEWIDTH
